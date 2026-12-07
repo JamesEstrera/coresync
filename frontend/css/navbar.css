@@ -1,0 +1,296 @@
+/* =========================================
+   NAVBAR
+   ========================================= */
+
+.top-navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 42px;
+    height: 72px;
+    background: rgba(15, 17, 26, 0.85);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(16px);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1000;
+}
+
+.nav-left,
+.nav-right {
+    display: flex;
+    align-items: center;
+}
+
+.nav-left {
+    gap: 18px;
+}
+
+/* Logo */
+.nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.nav-logo svg {
+    color: var(--accent-blue);
+}
+
+/* Divider */
+.nav-divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 0 10px;
+}
+
+/* =========================================
+   NAV TABS (PC Builder / My Builds)
+   ========================================= */
+
+.nav-link {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 8px 14px;
+    margin: 0;
+
+    background: transparent !important;
+    background-color: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px;
+
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.nav-link:hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.nav-link.active {
+    color: #ffffff !important;
+    background: rgba(99, 102, 241, 0.15) !important;
+    border: 1px solid rgba(99, 102, 241, 0.3) !important;
+}
+
+.nav-link svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    display: block;
+}
+
+/* =========================================
+   PROFILE MENU
+   ========================================= */
+
+.profile-menu-container {
+    position: relative;
+    z-index: 1001;
+}
+
+.profile-menu-container .profile-trigger {
+    appearance: none;
+    -webkit-appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 12px;
+    background: rgba(22, 28, 43, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+    transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.profile-menu-container .profile-trigger:hover {
+    background: rgba(39, 48, 68, 0.95);
+    border-color: rgba(99, 102, 241, 0.35);
+}
+
+.profile-menu-container .profile-trigger[aria-expanded="true"] {
+    background: rgba(39, 48, 68, 0.95);
+    border-color: rgba(99, 102, 241, 0.35);
+}
+
+.profile-menu-container .profile-trigger:focus-visible {
+    outline: 2px solid rgba(99, 102, 241, 0.65);
+    outline-offset: 3px;
+}
+
+.profile-name-nav {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+.profile-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: white;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+    flex-shrink: 0;
+}
+
+.profile-chevron {
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted);
+    transition: transform 0.25s ease;
+}
+
+.profile-trigger:hover .profile-chevron {
+    color: var(--text-main);
+}
+
+.profile-trigger[aria-expanded="true"] .profile-chevron {
+    transform: rotate(180deg);
+}
+
+/* =========================================
+   PROFILE DROPDOWN
+   ========================================= */
+
+.profile-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 250px;
+    padding: 8px;
+    background: #171d2b;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    display: none;
+    z-index: 1002;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(20px);
+}
+
+.profile-dropdown.active {
+    display: block;
+    animation: fadeIn 0.2s ease;
+}
+
+.dropdown-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 12px;
+}
+
+.dropdown-user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.dropdown-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f1f5f9;
+}
+
+.dropdown-email {
+    font-size: 11px;
+    color: #94a3b8;
+    overflow-wrap: anywhere;
+}
+
+.dropdown-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 5px 0;
+}
+
+.dropdown-item {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.dropdown-item:hover {
+    background: rgba(99, 102, 241, 0.12);
+    color: #ffffff;
+}
+
+.dropdown-item svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+.dropdown-item.logout,
+.dropdown-item.logout svg {
+    color: #f87171;
+}
+
+.dropdown-item.logout:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: #f87171;
+}
+
+/* =========================================
+   NAVBAR RESPONSIVE
+   ========================================= */
+
+@media (max-width: 650px) {
+    .top-navbar { padding: 0 18px; }
+    .nav-left { gap: 10px; }
+    .nav-logo { font-size: 16px; }
+    .nav-logo svg { width: 18px; height: 18px; }
+    .nav-link { font-size: 12px; padding: 6px 10px; }
+    .nav-link svg { width: 14px; height: 14px; }
+    .profile-menu-container .profile-trigger { gap: 8px; padding: 5px; }
+    .profile-name-nav,
+    .profile-chevron,
+    .nav-divider { display: none; }
+    .profile-avatar { width: 32px; height: 32px; }
+}

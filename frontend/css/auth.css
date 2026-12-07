@@ -1,0 +1,218 @@
+
+/* =========================================
+   AUTHENTICATION PAGES
+   ========================================= */
+
+body:not(.admin-body) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #05060b;
+    position: relative;
+    overflow: hidden;
+}
+
+.bg-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.bg-glow-top {
+    width: 500px;
+    height: 500px;
+    background: rgba(59, 130, 246, 0.15);
+    top: -150px;
+    left: -100px;
+}
+
+.bg-glow-bottom {
+    width: 400px;
+    height: 400px;
+    background: rgba(139, 92, 246, 0.1);
+    bottom: -100px;
+    right: -100px;
+}
+
+.auth-container {
+    width: 100%;
+    max-width: 420px;
+    padding: 40px 35px;
+    position: relative;
+    z-index: 1;
+    background: rgba(17, 20, 32, 0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.logo-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.brand-name {
+    color: white;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 20px;
+}
+
+.auth-header h2 {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.auth-header p {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.auth-form {
+    display: none;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.auth-form.active {
+    display: flex;
+}
+
+.auth-tabs-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 30px;
+}
+
+.auth-tabs {
+    display: flex;
+    width: 100%;
+    padding: 4px;
+    background: #0f131f;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 24px;
+}
+
+.auth-tab {
+    flex: 1;
+    padding: 10px 0;
+    text-align: center;
+    border-radius: 20px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.auth-tab.active {
+    color: white;
+    background: linear-gradient(135deg, #4f46e5, #3b82f6);
+    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+/* Authentication Inputs */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-icon {
+    position: absolute;
+    left: 14px;
+    z-index: 2;
+    color: #64748b;
+}
+
+.auth-container .form-group input {
+    width: 100%;
+    padding: 14px 45px !important;
+    background: #0f131f;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    color: white;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.3s;
+}
+
+.auth-container .form-group input::placeholder {
+    color: #475569;
+}
+
+.auth-container .form-group input:focus {
+    background: #13182a;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.toggle-password {
+    position: absolute;
+    right: 14px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    color: #64748b;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.toggle-password:hover {
+    color: #e2e8f0;
+}
+
+/* Password Strength */
+
+.password-strength {
+    display: flex;
+    gap: 5px;
+    height: 4px;
+    margin-top: 8px;
+}
+
+.pw-bar {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+    transition: background 0.3s;
+}
+
+.pw-bar.active-weak {
+    background: #ef4444;
+}
+
+.pw-bar.active-medium {
+    background: #fbbf24;
+}
+
+.pw-bar.active-strong {
+    background: #10b981;
+}
