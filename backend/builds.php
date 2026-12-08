@@ -1,4 +1,3 @@
-
 <?php
 // =========================================================
 // CORESYNC - BUILD MANAGEMENT API
@@ -8,6 +7,7 @@
 // - Save a new PC build
 // - Retrieve the logged-in user's builds
 // - Retrieve a specific build and its components
+// - Update a build (Rename or Edit Components)
 // - Delete a saved build
 // - CSRF protection for database modifications
 // - User ownership verification
@@ -546,17 +546,13 @@ if ($method === 'DELETE' && $action === 'delete') {
 
 /*
 |--------------------------------------------------------------------------
-| UPDATE BUILD NAME
+| UPDATE BUILD
 |--------------------------------------------------------------------------
 | PUT builds.php?action=update
 |
-| Expected JSON:
-| {
-|   "id": 1,
-|   "build_name": "My Updated Gaming PC"
-| }
-|
-| Users can only update their own builds.
+| Supports both:
+| 1. Renaming only (sends just id and build_name)
+| 2. Full edit (sends id, build_name, and components array)
 */
 
 if ($method === 'PUT' && $action === 'update') {
@@ -602,39 +598,128 @@ if ($method === 'PUT' && $action === 'update') {
         ]);
     }
 
+    // Determine if we are updating components or just renaming
+    $hasComponents = isset($input['components']) && is_array($input['components']);
+
     try {
 
-        // Update the build, ensuring it belongs to the logged-in user.
-        $updateQuery = $pdo->prepare("
-            UPDATE builds
-            SET build_name = ?
-            WHERE id = ? AND user_id = ?
-        ");
+        // First, verify the build belongs to the user
+        $checkQuery = $pdo->prepare("SELECT id FROM builds WHERE id = ? AND user_id = ?");
+        $checkQuery->execute([$buildId, $userId]);
+        
+        if (!$checkQuery->fetch()) {
+            send_json(404, [
+                "status" => "error",
+                "message" => "Build not found or you do not have permission to edit it."
+            ]);
+        }
 
-        $updateQuery->execute([
-            $buildName,
-            $buildId,
-            $userId
-        ]);
+        $pdo->beginTransaction();
 
-        // rowCount() returns 0 if the build doesn't exist OR if the new name is exactly the same as the old name.
-        if ($updateQuery->rowCount() === 0) {
+        if ($hasComponents) {
+            // ==========================================
+            // FULL EDIT (Components + Name)
+            // ==========================================
+            $components = $input['components'];
             
-            // Check if it exists but the name didn't change
-            $checkQuery = $pdo->prepare("SELECT id FROM builds WHERE id = ? AND user_id = ?");
-            $checkQuery->execute([$buildId, $userId]);
-            
-            if (!$checkQuery->fetch()) {
-                send_json(404, [
+            if (count($components) === 0) {
+                $pdo->rollBack();
+                send_json(400, [
                     "status" => "error",
-                    "message" => "Build not found or you do not have permission to edit it."
+                    "message" => "Please select at least one component."
                 ]);
             }
+
+            // Combine repeated component IDs into quantities.
+            $componentQuantities = [];
+            foreach ($components as $item) {
+                $componentId = filter_var($item['component_id'] ?? null, FILTER_VALIDATE_INT);
+                $quantity = filter_var($item['quantity'] ?? 1, FILTER_VALIDATE_INT);
+
+                if ($componentId === false || $componentId < 1) {
+                    $pdo->rollBack();
+                    send_json(400, ["status" => "error", "message" => "Invalid component ID."]);
+                }
+                if ($quantity === false || $quantity < 1 || $quantity > 100) {
+                    $pdo->rollBack();
+                    send_json(400, ["status" => "error", "message" => "Invalid component quantity."]);
+                }
+
+                $componentQuantities[$componentId] = ($componentQuantities[$componentId] ?? 0) + $quantity;
+            }
+
+            // Retrieve actual component information (Wattage, Price)
+            $componentIds = array_keys($componentQuantities);
+            $placeholders = implode(',', array_fill(0, count($componentIds), '?'));
+            
+            $componentQuery = $pdo->prepare("
+                SELECT id, category, wattage, price FROM components WHERE id IN ($placeholders)
+            ");
+            $componentQuery->execute($componentIds);
+            $databaseComponents = $componentQuery->fetchAll();
+
+            if (count($databaseComponents) !== count($componentIds)) {
+                $pdo->rollBack();
+                send_json(400, ["status" => "error", "message" => "One or more selected components do not exist."]);
+            }
+
+            $totalWattage = 0;
+            $totalPrice = 0;
+
+            foreach ($databaseComponents as $component) {
+                $componentId = (int) $component['id'];
+                $quantity = $componentQuantities[$componentId];
+                $category = strtolower(trim($component['category']));
+                
+                $isPSU = ($category === 'psu' || $category === 'power supply' || strpos($category, 'power supply') !== false);
+
+                if (!$isPSU) {
+                    $totalWattage += ((int) $component['wattage']) * $quantity;
+                }
+                $totalPrice += ((float) $component['price']) * $quantity;
+            }
+
+            // Update the main build record
+            $updateQuery = $pdo->prepare("
+                UPDATE builds 
+                SET build_name = ?, total_wattage = ?, total_price = ?
+                WHERE id = ? AND user_id = ?
+            ");
+            $updateQuery->execute([$buildName, $totalWattage, $totalPrice, $buildId, $userId]);
+
+            // Delete old components
+            $deleteQuery = $pdo->prepare("DELETE FROM build_components WHERE build_id = ?");
+            $deleteQuery->execute([$buildId]);
+
+            // Insert new components
+            $insertQuery = $pdo->prepare("
+                INSERT INTO build_components (build_id, component_id, quantity) VALUES (?, ?, ?)
+            ");
+            foreach ($componentQuantities as $compId => $qty) {
+                $insertQuery->execute([$buildId, $compId, $qty]);
+            }
+
+            $message = "Your PC build has been updated successfully!";
+
+        } else {
+            // ==========================================
+            // RENAME ONLY (Name)
+            // ==========================================
+            $updateQuery = $pdo->prepare("
+                UPDATE builds
+                SET build_name = ?
+                WHERE id = ? AND user_id = ?
+            ");
+            $updateQuery->execute([$buildName, $buildId, $userId]);
+            
+            $message = "Build name updated successfully.";
         }
+
+        $pdo->commit();
 
         send_json(200, [
             "status" => "success",
-            "message" => "Build name updated successfully.",
+            "message" => $message,
             "data" => [
                 "id" => $buildId,
                 "build_name" => $buildName
@@ -642,6 +727,10 @@ if ($method === 'PUT' && $action === 'update') {
         ]);
 
     } catch (Throwable $e) {
+
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
 
         error_log("Update Build Error: " . $e->getMessage());
 

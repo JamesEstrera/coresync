@@ -1,4 +1,3 @@
-
 /* =========================================================
    CORESYNC - PC BUILDER
 ========================================================= */
@@ -27,6 +26,10 @@ let availableComponents = [];
 let selectedComponents = {};
 let confirmAction = null;
 let savedBuilds = [];
+
+// NEW: Tracking variables for Editing/Updating
+let editingBuildId = null;
+let currentViewedBuildId = null;
 
 let csrfToken = "";
 let isAuthenticated = false;
@@ -1075,6 +1078,13 @@ function clearBuild() {
         return;
     }
 
+    // Reset Edit State
+    editingBuildId = null;
+    document.getElementById("save-build-btn-text").textContent = "Save Build";
+    document.getElementById("save-modal-title").textContent = "Name Your Build";
+    document.getElementById("confirm-save-build-btn").textContent = "Save Build";
+    document.getElementById("build-name-input").value = "";
+
     if (getSelectedParts().length === 0) {
 
         showToast(
@@ -1101,7 +1111,7 @@ function clearBuild() {
 
 
 /* =========================================================
-   SAVE BUILD
+   SAVE / UPDATE BUILD
 ========================================================= */
 
 function saveBuild() {
@@ -1141,7 +1151,9 @@ function saveBuild() {
         "build-name-input"
     );
 
-    if (input) {
+    // If creating a new build, clear the input. 
+    // If updating, keep the existing name already populated by startEditingBuild()
+    if (input && editingBuildId === null) {
         input.value = "";
     }
 
@@ -1239,10 +1251,12 @@ async function submitBuild(event) {
 
     if (submitButton?.disabled) return;
 
+    const isUpdate = editingBuildId !== null;
+
     if (submitButton) {
 
         submitButton.disabled = true;
-        submitButton.textContent = "Saving...";
+        submitButton.textContent = isUpdate ? "Updating..." : "Saving...";
     }
 
     if (saveButton) {
@@ -1252,6 +1266,7 @@ async function submitBuild(event) {
     try {
 
         const payload = {
+            id: editingBuildId, // Sends null if creating, or ID if updating
             build_name: buildName,
 
             total_wattage: calculateTotalWattage(),
@@ -1264,10 +1279,16 @@ async function submitBuild(event) {
             }))
         };
 
+        const endpoint = isUpdate 
+            ? `${API.builds}?action=update` 
+            : `${API.builds}?action=create`;
+
+        const method = isUpdate ? "PUT" : "POST";
+
         const result = await fetchJSON(
-            `${API.builds}?action=create`,
+            endpoint,
             {
-                method: "POST",
+                method: method,
 
                 headers: {
                     "Content-Type": "application/json"
@@ -1280,15 +1301,25 @@ async function submitBuild(event) {
         closeSaveBuildModal();
 
         showToast(
-            result.message || "Your PC build has been saved!",
+            result.message || (isUpdate ? "Your PC build has been updated!" : "Your PC build has been saved!"),
             "success"
         );
+
+        // Reset editing state
+        if (isUpdate) {
+            editingBuildId = null;
+            document.getElementById("save-build-btn-text").textContent = "Save Build";
+            document.getElementById("save-modal-title").textContent = "Name Your Build";
+            document.getElementById("confirm-save-build-btn").textContent = "Save Build";
+            document.getElementById("build-name-input").value = "";
+            switchView('my-builds'); // Optional: redirect to My Builds after update
+        }
 
         await loadSavedBuilds();
 
     } catch (error) {
 
-        console.error("Save build error:", error);
+        console.error("Save/Update build error:", error);
 
         showToast(
             error.message || "Unable to save your build.",
@@ -1300,7 +1331,7 @@ async function submitBuild(event) {
         if (submitButton) {
 
             submitButton.disabled = false;
-            submitButton.textContent = "Save Build";
+            submitButton.textContent = isUpdate ? "Update Build" : "Save Build";
         }
 
         if (saveButton) {
@@ -1338,7 +1369,8 @@ async function loadSavedBuilds() {
             `;
             return;
         }
-                grid.innerHTML = savedBuilds.map(build => {
+        
+        grid.innerHTML = savedBuilds.map(build => {
             const buildId = Number(build.id);
             return `
                 <div class="saved-build-card">
@@ -1407,7 +1439,7 @@ async function loadSavedBuilds() {
             });
         });
 
-        // NEW: Attach Rename Listeners
+        // Attach Rename Listeners
         grid.querySelectorAll(".rename-build-btn").forEach(button => {
             button.addEventListener("click", () => {
                 openRenameModal(
@@ -1462,6 +1494,9 @@ async function loadBuildDetails(buildId) {
 
         return;
     }
+
+    // Save currently viewed ID for the Edit button
+    currentViewedBuildId = buildId;
 
     // Show modal immediately
     modal.classList.add("active");
@@ -1608,6 +1643,78 @@ function closeBuildDetailsModal() {
     document
         .getElementById("build-details-modal")
         ?.classList.remove("active");
+        
+    currentViewedBuildId = null; // Reset viewed ID
+}
+
+/* =========================================================
+   EDIT / UPDATE BUILD LOGIC
+========================================================= */
+
+// Triggered by the "Edit Configuration" button inside the Details Modal
+function editCurrentBuild() {
+    if (!currentViewedBuildId) return;
+    startEditingBuild(currentViewedBuildId);
+}
+
+// Core function to fetch build and load it into the builder UI
+async function startEditingBuild(buildId) {
+    if (!isAuthenticated) return;
+
+    try {
+        // Fetch fresh data for this build to ensure we have the exact components
+        const result = await fetchJSON(
+            `${API.builds}?action=details&id=${encodeURIComponent(buildId)}`
+        );
+
+        const build = result.data?.build;
+        const components = result.data?.components || [];
+
+        if (!build) throw new Error("Build not found.");
+
+        // Set editing state
+        editingBuildId = buildId;
+
+        // Clear current builder state
+        selectedComponents = {};
+
+        // Map fetched components back into the builder's selectedComponents object
+        components.forEach(comp => {
+            const normalized = normalizeCategory(comp.category);
+            
+            // Find the component in availableComponents to ensure full data is present
+            const fullComponent = availableComponents.find(
+                c => Number(c.id) === Number(comp.component_id || comp.id)
+            );
+
+            if (fullComponent) {
+                selectedComponents[normalized] = fullComponent;
+            } else {
+                // Fallback in case the component was removed from the database but exists in the build
+                selectedComponents[normalized] = comp;
+            }
+        });
+
+        // Update UI
+        renderComponentRows();
+        updateBuildSummary();
+
+        // Change UI texts to "Update" mode
+        document.getElementById("save-build-btn-text").textContent = "Update Build";
+        document.getElementById("save-modal-title").textContent = "Update Build Name";
+        document.getElementById("confirm-save-build-btn").textContent = "Update Build";
+        document.getElementById("build-name-input").value = build.build_name;
+
+        // Close modals and switch to builder view
+        closeBuildDetailsModal();
+        switchView('builder');
+        
+        showToast("Editing build. Make your changes and click 'Update Build'.", "info");
+
+    } catch (error) {
+        console.error("Start edit error:", error);
+        showToast(error.message || "Failed to load build for editing.", "error");
+    }
 }
 
 

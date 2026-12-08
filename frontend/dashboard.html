@@ -136,12 +136,13 @@
                         <span id="total-price">₱0.00</span>
                     </div>
 
+                    <!-- UPDATED: Wrapped text in a span so JS can change it -->
                     <button class="btn-gradient save-build-button" id="save-build-btn" onclick="saveBuild()">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"></path>
                             <path d="M17 21v-8H7v8M7 3v5h8"></path>
                         </svg>
-                        Save Build
+                        <span id="save-build-btn-text">Save Build</span>
                     </button>
 
                     <button class="btn-secondary clear-build-button" onclick="clearBuild()">Clear</button>
@@ -171,7 +172,7 @@
             <div class="modal-header">
                 <div>
                     <span class="section-eyebrow">SAVE YOUR CONFIGURATION</span>
-                    <h3 class="modal-title">Name Your Build</h3>
+                    <h3 class="modal-title" id="save-modal-title">Name Your Build</h3>
                 </div>
                 <button type="button" class="close-btn" onclick="closeSaveBuildModal()" aria-label="Close">&times;</button>
             </div>
@@ -287,12 +288,24 @@
                 </div>
             </div>
 
-            <div class="modal-footer">
+            <!-- UPDATED FOOTER: Added Edit Button -->
+            <div class="modal-footer" style="display: flex; justify-content: space-between;">
                 <button
                     type="button"
                     class="btn-secondary"
                     onclick="closeBuildDetailsModal()">
                     Close
+                </button>
+                <button 
+                    type="button" 
+                    class="btn-gradient" 
+                    id="edit-build-from-modal-btn" 
+                    onclick="editCurrentBuild()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    Edit Configuration
                 </button>
             </div>
 
